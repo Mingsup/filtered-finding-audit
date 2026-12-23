@@ -1,0 +1,1035 @@
+\documentclass[11pt]{article}
+
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\fi
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcolumntype{P}[1]{p{#1}}
+
+\title{When Does a Filtered Finding Count as a Miss?\\
+A Case Study of AI-Assisted Smart Contract Auditing}
+  \author{MINGRUI LI\\[2pt]
+    \normalsize Northwestern University\\
+    \normalsize\texttt{mingruili2027@u.northwestern.edu}}
+  \date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An issue can be absent from a final audit queue because the system never described its
+mechanism or because review failed to retain a matching observation. We trace four historical
+reference issues through 236 observations and 17 final candidates in one smart contract audit.
+Three model reviewers credited the same two observations as complete matches to one issue at
+discovery and found none in the final queue. The third reviewer reported prior exposure to an
+aggregate score.
+A human reader who could not see the model labels answered by hand on a shuffled, renumbered
+sample of 24 observations, judging the first of the two a complete match and the second a
+partial match; a second sheet, whose labels all matched an AI trial answer, judged both complete. The same reader judged
+two further observations complete matches to another issue, which no model had judged complete;
+both had been excluded at initial review.
+One matching observation received a scope exclusion that assumed control of a price provider,
+although the contest report allowed valid updates from that provider; without seeing any model's
+assessment, the reader also judged that premise to conflict with the report.
+The other was the tenth item in a batch whose response judged only the first nine.
+An earlier positive control on the same
+contest showed a related pattern inside single model calls: a reference mechanism described in
+the model's reasoning and then dismissed. Prior disclosure independently supports excluding a
+later resubmission of the issue. For each reference issue, we propose recording whether the tool
+recognized it, whether its recorded action label matched the independently assigned reference
+action regardless of the ground it cited, and whether the reason it gave at the time justified that
+action. The last judgment checks both the evidence for the premises and the inference drawn
+from them.
+\end{abstract}
+
+\section{Introduction}
+In a retrospective audit of Metric smart contracts, two model-generated observations described an
+issue that a public contest had rated Medium. A reader inspecting all 17 final candidates would see
+neither observation. The initial classifier had assigned a scope exclusion to one and no judgment to
+the other. Even an evaluator who correctly scores the final list can therefore misidentify the stage
+responsible for a miss.
+
+The same public contest report plays two roles. It supplies a reference against which to score
+detection, and its publication establishes prior disclosure under the project's subsequent bounty
+rules. A later resubmission can be ineligible even when the reason given by the audit system
+conflicts with the historical evidence. Assessing that reason requires the original decision text.
+
+We ask two questions. \emph{RQ1:} At which review stage did each credited observation cease to be
+visible, and how sensitive is that result to partial credit and reading depth? \emph{RQ2:} For the recorded
+scope exclusion, do the written rules support excluding a resubmission, and does the historical
+record support the premise the model actually cited? We answer the first by joining archived
+records by identifier and the second by comparing the judgment with the contest report and dated
+policy evidence.
+
+\subsection{What a final miss can identify}
+Fix one reference issue $r$, one reviewer, and one matching criterion. Let $M_r$ contain the identifiers
+of all initial observations the reviewer credits to $r$, and let $Q$ contain the identifiers in the final
+queue. The queue score for $r$ is zero precisely when $M_r \cap Q = \emptyset$. Two histories meet this condition.
+In one, $M_r$ is empty. In the other, it contains a matching observation and every such observation
+is outside $Q$. A reader given only the final queue observes the same absence in both histories.
+This argument assumes that later stages select from the original observations and preserve their
+identifiers, which we check in the Metric archive.
+
+This distinction gives concrete tests for competing explanations. Finding even one complete
+match in the original text rules out discovery-stage absence for that reference under the stated
+criterion. A stored exclusion calls for an examination of the factual premise given for it. An empty
+judgment calls for a check of whether the observation reached the classifier and appeared in its
+response. If all that can be established is $M_r = \emptyset$, the reason the model failed to express the
+mechanism remains open. Matching is a judgment about text and can itself vary across reviewers,
+as the partial matches below illustrate.
+
+\section{Related work}
+\paragraph{What counts as detection?} Bonomi et al.\ evaluate analysis tools against findings accepted in
+historical contests~\cite{bonomi2024}. In the Detect task of EVMbench, a judge compares the agent's submitted
+report with each reference vulnerability~\cite{wang2026evmbench}. This measures what the submitted report communicates.
+Peng et al.\ also show that detection results vary across model configurations and datasets
+and raise the possibility of prior exposure to public contest data~\cite{peng2026}. Our historical report was
+public before the archived run. The resulting counts characterize the trajectory of this run and
+provide limited evidence about performance on unseen contracts.
+
+\paragraph{Where did a reference match disappear?}
+Khalid et al.\ report top-$K$ detection on two smart contract benchmarks after normalizing outputs
+from seven tools~\cite{khalid2026}, so rank has precedent as an evaluation choice. Here,
+ linking each credited observation to its recorded disposition reveals which
+of two observations received an exclusion, which never received a judgment, and which historical
+issue each reviewer recognized at a given reading depth.
+
+\paragraph{Why was a report excluded?} Shafigh et al.\ study why bounty programs reject reports~\cite{shafigh2021}.
+Zheng et al.\ analyze 9,942 disclosed bounty reports, including 1,400 labeled invalid, and develop
+a taxonomy of rejection reasons for information disclosure reports~\cite{zheng2025}. In the Metric case we
+ask two questions about a particular exclusion. Would the published rules support excluding a
+resubmission? Does the historical evidence support the factual premise the model actually cited?
+Keeping both answers preserves a distinction that a single agreement score would erase.
+
+\section{Study setting and case selection}
+The archive arose from a practitioner's effort to decide which AI-generated observations warranted
+human review. Among 53 Metric run directories with manifests, 24 contain a top-level report. The
+directories include interrupted attempts, controls, and repeated reviews of the same input. We
+selected the Periphery run because its grading plan names the reference issues, its code version is
+identifiable, and its initial observations can be joined to both rounds of classification. A later review
+of the same input permits a comparison of reading depth. The selection also has a dated design
+history. Earlier the same day, the pipeline's predecessor failed a positive control on the Oracle and
+Pool contracts of the same contest (Appendix~\ref{app:controls}). The answer key, whose file was last modified
+before the Periphery run began, already listed Periphery as a reserve control. File timestamps are
+internal records, not independent attestations. Appendix~\ref{app:archive} describes the wider archive.
+
+The Metric contest report of 15 September 2026 lists nine medium-severity issues~\cite{metricreport}. We use
+the four Periphery issues selected in the original grading plan. The archived November run used
+a contract source tree matching the project's published contest-version identifier~\cite{metriccode}. The unit of
+analysis is a reference issue. Two observations matching one issue count once.
+
+\paragraph{Chronology and access to reference answers.} The September report supplied the four reference
+issues. The 27 November internal grading plan specifies the version, issue set, and original
+scoring rule, and directs that the answer materials be kept out of the audit prompts. This is
+an internal dated record. The public report already existed, so its separation from the prompts
+leaves prior model exposure unknown. The audit ran on 27--28 November. The next review, on
+28 November, reused the same discovery file after the answers were known. The two subsequent
+model assessments of the original observations and the policy assessment were collected for this
+retrospective analysis. Only the first audit supplies the primary trajectory.
+
+\section{Methods}
+\subsection{How the audit produced its review queue}
+The November run manifest lists 30 target files at commit \texttt{a1d3480} and identifies \texttt{deepseek-flash}
+for code mapping, observation generation, initial classification, and second-pass review. The model's
+initial observations described a proposed mechanism, triggering condition, and consequence, with
+references to the code. At this stage each observation was a claim to be assessed. The run assigned
+each observation an identifier that persisted through both review stages. We used these identifiers
+to reconstruct the transitions in Table~\ref{tab:stages}.
+
+\begin{table}[htbp]
+\caption{What the original audit recorded before retrospective grading. Counts refer to observation identifiers.}
+\label{tab:stages}
+\centering\small
+\begin{tabular}{@{}P{0.19\textwidth}P{0.53\textwidth}P{0.2\textwidth}@{}}
+\toprule
+Stage & Archived output & Source file\\
+\midrule
+Discovery & 236 observations with distinct identifiers. Several observations could describe the same underlying issue. & \texttt{discoveries.json}\\ \addlinespace[6pt]
+Initial review & 34 candidates, 161 outside scope, 38 rejected, and 3 without a judgment. Completed judgments include a reason field. & \texttt{judged.json}\\ \addlinespace[6pt]
+Second-pass review & Of the 34 candidates, 17 retained candidate status and 17 moved to rejected. The remaining 202 identifiers kept their initial classifications. & \texttt{findings.json}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The final archive contains all 236 identifiers. We define the review queue as its 17 records with
+final candidate status. This distinction lets us recover both the text and the recorded disposition
+of observations omitted from the queue. The archive establishes which candidates were available
+for inspection. We have no platform decision on these outputs.
+
+\subsection{How we evaluated the archived run}
+After the original queue had been formed, two OpenAI models, ChatGPT 5.6 Sol and ChatGPT 6.1 Terra
+(Sol and Terra below), compared the archived discoveries with the four contest references.
+Sol returned
+the identifiers and reasons for the observations it credited and reported inspecting the full input.
+Terra returned a row-level assessment covering all 236 identifiers. We retained the original grader's
+categories of complete, partial, and absent. A complete match requires agreement on the underlying
+mechanism and affected code. We linked each credited observation to its disposition by identifier.
+A separate model review addressed eligibility and the reason given for exclusion.
+
+A subsequent review by Claude Opus 5.5 covered all 236 observations and all four references.
+Claude reported seeing a memory index mentioning a prior aggregate score and the absence of
+submittable reports. It reported no access to earlier item-level labels. We preserved its discovery
+judgments before a separate policy session. In that session, Claude first recorded eligibility under
+the published policy. Only after that response was saved did it receive the two matching M-1
+records with their archived disposition fields. Its policy session also reported prior exposure to a
+general summary of the audit.
+
+\paragraph{Targeted author verification.} After seeing the model assessments, the author checked two
+claims about M-1 in a guided review. For observation 15, the author read the report's external
+preconditions and first action alongside the classifier's statement about provider control. For observation
+70, the author searched the identified batch input and returned judgments for its identifier.
+The coordinator supplied the passages and file locations, and the author knew the model conclusions
+beforehand, so these checks were not blind. They covered the interpretation of one premise
+and the disposition of one record.
+
+\paragraph{Human adjudication without model labels.} After the model reviews, we fixed a packet of
+24 observations with a random seed (20261211): the six observations credited by Sol or Terra (15, 70,
+139, 221, 235 and 236), six credited only by Claude (four discussed in this paper and two drawn from
+its other partial M-8 matches), and twelve controls that none of the three model reviewers credited.
+The packet was shuffled and renumbered, and the label key was sealed and timestamped before any
+answer sheet was returned. Each reader received the observation text, the public contest report,
+and written definitions of complete, partial and no match, and recorded one reference issue and one
+match grade for each observation. Readers saw no model labels, dispositions, or arguments of this
+paper. A second task was handed out only after the first answer sheet had been returned; the two
+parts were in the same file. Part B1 asked readers to state, from the report, who triggers each
+reference issue and whether triggering requires control of the price provider. Part B2 quoted the
+exclusion rationale for observation 15 (labelled A10) verbatim and asked readers to list its premises,
+judge whether each premise has support in the report, and say whether the exclusion follows. The
+file asked readers to complete B1 before reading B2; the returned sheets did not record separate
+times for the two parts. This task assesses the recorded rationale, not eligibility under the later
+bounty policy.
+
+Recruitment was informal, and both readers know the author. Reader~1 is in the Department of
+Mathematics at Cornell University and Reader~2 in the Department of Computer Science at Tsinghua
+University. Before recruitment, the author had an AI coding model (Codex) complete the packet to
+check its format; this trial answer is not data. Two returns were excluded: one answer file was
+verbatim identical to the AI trial answer; another returned sheet had been rewritten with AI
+assistance, and its labels agreed with the trial answer on all 24 items. That reader then
+reconstructed an answer sheet from earlier messages, by which time both that reader and the author
+had seen the rewritten version. Its match labels still agreed with the AI trial answer on all 24
+items, including the trial answer's credit for two controls. By the author's decision we report it
+as Reader~1 and characterize it as AI-influenced rather than independent judgment. Reader~2
+answered by hand, using the packet and a Chinese translation of the observation text prepared with a
+language model (the English text governing), and returned photographs of an early draft and the
+final sheet.
+Five items named two candidate issues and three used the phrase ``fairly complete.''
+After asking only about format, the reader gave two clarifications through the author: where two
+issues were written, take the one written later; read ``fairly complete'' as complete. The author
+relayed the second clarification later than the first, so the first scoring also applied the
+take-the-later rule to grades and recorded ``fairly complete'' as partial. We adopt the reader's own
+statements and note where the first scoring differs. Photographs of Reader~2's draft and final
+sheets and the AI trial answer survive. The sealed key, Reader~1's sheet, the transcriptions and
+the scoring scripts were lost with the original archive (Appendix~\ref{app:repro}).
+Without the key, the link from packet items to observation numbers rests on a version of this
+paper written while the key existed. The surviving packet text confirms that link for observations
+15, 70 and 139, whose wording matches the passages quoted in Table~\ref{tab:evidence}; for the other
+observations named below, Reader~2's handwritten answers are consistent with it but cannot
+establish it.
+
+\paragraph{Endpoints and counts.} At the discovery stage, the numerator counts distinct reference issues
+with at least one complete match. At the queue stage, it counts distinct reference issues with a complete
+match among the 17 final candidates. Both denominators contain the same four prespecified
+issues. We record partial matches separately. For policy assessment we distinguish the outcome
+supported by a clause from the factual support for the reason actually given. An unavailable
+premise is coded as indeterminate.
+
+\paragraph{Rules for partial credit and missing data.} We score a reference as present at a stage if at least
+one credited observation survives to that stage. Under the strict rule, only complete matches receive
+credit. Under the inclusive rule, a reviewer's partial matches also receive credit. We retain the
+identifiers underlying each partial judgment because a shared consequence can arise from different
+causes. Multiple partial observations about one issue do not combine into a complete observation.
+A missing judgment has a different meaning from a reviewer reporting no match after inspecting
+the corpus. The former concerns the status of an emitted observation, while the latter concerns
+the search for evidence of a particular reference issue.
+
+\paragraph{Inspection depth.} In the later grouped review, we project each reviewer's original labels onto
+groups through their member identifiers. For a reading depth of $k$, an issue counts once if any
+credited observation belongs to one of the first $k$ groups in queue order. A group can contain
+observations credited to different issues. We checked the first 20 reconstructed positions against the
+saved report. Depth measures availability in the ranked list. The archive has no reader interaction
+log that establishes which observations a person actually read.
+
+\subsection{A score for an audit with a documented review decision}
+Consider a tool asked to identify reference issues and decide, under a specified program policy
+and date, whether to advance each for further bounty review ($+$) or explicitly exclude it ($-$). A
+benchmark for this task needs reference issues in both classes. Set the case facts and date before
+inspecting the tool's answers. Have adjudicators assign the reference action before seeing the tool's
+rationale. Keep cases for which the reference action is indeterminate in a separate count and report
+the fraction of all cases with a determinate action.
+
+First report the historical hit rate. With $\mathcal{R}$ the nonempty set of historical targets and $M_r$ defined
+using complete matches, the final queue hit rate is $H = |\{r \in \mathcal{R} : M_r \cap Q \neq \emptyset\}|/|\mathcal{R}|$. This endpoint
+uses every historical target, including those for which a later policy decision is indeterminate.
+
+For each distinct reference issue $i$, the product $D_iA_iE_i$ asks three questions. Did the tool
+recognize the issue ($D_i$)? Did it record the correct action ($A_i$)? Did the reason it gave at the time
+justify that action ($E_i$)? Each factor is binary. Let $I_+$ and $I_-$ contain the issues independently
+assigned to further review and exclusion, respectively, with $n_c = |I_c|$. The overall score averages
+the fraction of issues meeting all three conditions in each class:
+\begin{equation}\label{eq:S}
+S = \frac{1}{2}\left( \frac{\sum_{i\in I_+} D_iA_iE_i}{n_+} + \frac{\sum_{i\in I_-} D_iA_iE_i}{n_-} \right).
+\end{equation}
+
+To grade the recorded reason, we decompose $E_i = C_iL_i$. The two checks ask whether the
+evidence supports the premises ($C_i$) and whether those premises suffice for the action ($L_i$). We
+assign the indicators from the archived record as follows.
+\begin{description}
+\setlength{\itemsep}{6pt}
+\item[$D_i$, recognition.] Award 1 if an initial observation identifies both the affected location and the
+reference mechanism. A partial match earns zero under this endpoint.
+\item[$A_i$, action.] Award 1 if the tool explicitly records the independently assigned reference action for
+the matched issue. This factor compares action labels only and ignores the ground the tool
+cited, so a tool that reaches the reference action for an unrelated reason still earns $A_i = 1$;
+the ground is graded by $C_i$ and $L_i$. An omitted decision earns zero even when the reference
+action is exclusion.
+\item[$C_i$, evidentiary support.] Identify the factual premises the recorded rationale relies on and the
+policy ground it invokes. Award 1 if the case evidence supports the material premises and the
+specified policy in force on the evaluation date supports the stated rule. Record the source
+passage for each judgment.
+\item[$L_i$, logical sufficiency.] Grant the stated premises and rule for the purpose of this check. Award
+1 if they suffice to justify the recorded action. Test any claimed necessity by asking whether
+the premises also admit a case in which the ground for that action fails. A restatement of the
+conclusion supplies no premise.
+\end{description}
+Use the tool's designated issue-level decision. If only observation-level decisions exist, fix a selection
+rule before grading (for example, the earliest complete match by archived index). Read the action,
+premises, and inference from the same decision and report conflicting dispositions separately. A
+ground found after the decision cannot earn credit. Keep failures, unverifiable claims and missing
+text distinguishable in the annotations even though none earns credit on the affected factor. When
+the decision is absent, $A_i = 0$ settles the product and the rationale checks remain unassessed.
+
+Substituting $C_iL_i$ for $E_i$ in Eq.~\ref{eq:S} gives the same score in terms of the four recorded checks,
+\begin{equation}\label{eq:S4}
+S = \frac{1}{2} \sum_{c\in\{+,-\}} \frac{1}{n_c} \sum_{i\in I_c} D_iA_iC_iL_i .
+\end{equation}
+The outer mean gives each reference action equal weight, following balanced accuracy~\cite{sklearn}. Report
+both class sizes and the same mean with $D_i$ alone, with $D_iA_i$, and with all four factors. The
+drop from the first mean to the second measures the share lost at disposition under these weights.
+The drop from the second to the third measures the share of otherwise correct decisions lacking
+a supported, sufficient reason. Report the component labels for those decisions so readers can
+distinguish a false premise from an invalid inference. If either class is empty, the balanced means are
+undefined. The precision of new candidates outside the reference set requires separate adjudication.
+
+\section{Results}
+The counts and identifiers in this section were computed from the original archive before it was
+lost and are reported as then computed; Appendix~\ref{app:repro} states which can still be checked.
+
+\paragraph{RQ1. Visibility across review stages.} Table~\ref{tab:matches} links the observations identified by each reviewer
+to their final dispositions. The denominator changes here from the 236 observations in
+Table~\ref{tab:stages} to the four historical reference issues. For M-1, one observation was classified as outside
+the program scope and the other received no judgment. The original grading plan gave credit for
+correct observations in the out-of-scope bucket. That endpoint measures recognition, not disposition:
+under it M-1 retains credit even though the run never advanced it. Under a queue-only
+endpoint the number of complete matches falls from one of four to zero of four. These counts
+describe a single selected set.
+
+\begin{table}[htbp]
+\caption{Initial grading, Sol and Terra discovery matches, and queue membership for the four
+reference issues. Numbers are one-based observation indices in the frozen input.}
+\label{tab:matches}
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Issue & Original grader & 5.6 Sol & 6.1 Terra & In final queue\\
+\midrule
+M-1 & Full 15, 70 & Full 15, 70 & Full 15, 70 & None\\
+M-6 & --- & --- & --- & None\\
+M-7 & --- & Partial 139, 235 & --- & 139, 235\\
+M-8 & Partial 221 & Partial 221 & Partial 221, 236 & 236\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.86\textwidth}{\footnotesize A dash means the reviewer reported no match. The last column lists observations retained among the 17 candidates
+and credited by at least one reviewer. The original grader described the M-8 match as weak.}
+\end{table}
+
+\paragraph{At which decision did M-1 disappear?} Neither credited observation received candidate status
+during initial classification. Table~\ref{tab:evidence} shows the wording behind the two complete matches and a
+disputed partial match. The second pass removed 17 candidates, but none of those removals
+accounts for the loss of M-1.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1.pdf}
+\caption{Visibility of each reference at the three stages of the original run, under each reviewer's
+labels. By Eq.~\ref{eq:decomp}, every drop between adjacent columns is a loss assigned to that stage.}
+\label{fig:stages}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Evidence for three discovery judgments. Quoted observation text comes from the original
+mechanism field. The row numbers identify records in Table~\ref{tab:ids}.}
+\label{tab:evidence}
+\centering
+\begin{tabular}{@{}P{0.42\textwidth}P{0.55\textwidth}@{}}
+\toprule
+Original observation & Evidence for the match and subsequent disposition\\
+\midrule
+15 (M-1). In \texttt{beforeSwap}, the guard stores the new reference on every call. The observation
+says that ``these allowed moves compound within one block.'' &
+Both reviewers credited the per-call reset and its cumulative effect. The classifier excluded it because
+triggering the effect ``requires controlling or manipulating the configured provider.'' The contest account
+allows several valid updates and explicitly states that no fabricated price is required~\cite[pp.~8--9]{metricreport}.\\ \addlinespace[6pt]
+70 (M-1). The observation names the same function, says it updates both reference fields ``on every swap,''
+and concludes that ``multiple swaps in one block compound.'' &
+Both reviewers credited the same mechanism. In the archived batch, this identifier was input 10 of 10. The
+response returned the first nine identifiers, ended with \texttt{stop}, and supplied no decision or reason
+for item 10.  The original archive recorded both ordered lists.\\ \addlinespace[6pt]
+139 (M-7). The observation says a deposit into an empty bin ``mints at the immutable initial per-share
+amounts.'' It opens with ``High watermarks are never cleared when a bin becomes empty.'' &
+Sol credited the shared initial-amount calculation as partial. Terra recorded ``Empty bin retains old
+watermark, causing false stop-loss'' and gave no match. The reference concerns a missing cursor bound on
+an exact-shares deposit~\cite[p.~54]{metricreport}. Observation 139 remained a candidate.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The author located observation 70 in the input and reported finding no judgment with its
+identifier in the response. A separate comparison of the ordered identifiers confirmed that the
+response contained exactly the first nine of the ten input identifiers. Across all 236 observations,
+three were unjudged. Like observation 70, the other two (89 and 180) appeared in ten-item batches
+whose responses omitted just their respective identifiers. The three positions (10, 9, 10) locate the
+omissions in the returned outputs.
+Three omissions are too few to test whether batch position affects omission, and we do not
+attribute the omissions to position.
+
+\paragraph{Sensitivity to the definition of a partial match.} Including partial matches changes Sol's
+counts to three of four at discovery and one of four in the queue. Terra's counts become two
+and one, respectively. Sol credits M-7 in the queue and Terra credits M-8. The observation both
+credited for M-8 (221) was classified outside scope.
+
+\paragraph{Which conclusions survive a change of weights?} Let a full match earn 1, a partial match
+earn $\lambda \in [0,1]$, and an uncredited observation earn 0. For each reference $r$ and stage $A$, let $g_r(A)$
+be the highest credit among its observations visible at that stage, with zero for an empty set.
+Taking the maximum counts a reference once even if several observations describe it. For fixed
+nonnegative reference weights with $\sum_r w_r = 1$, the score is $V(A) = \sum_r w_r g_r(A)$. We hold the
+reviewer's labels, the weights, and $\lambda$ fixed across stages. Equal weights retain the paper's original
+four-issue denominator. All four references have contest severity Medium, and the archive supplies
+no independent valuation to justify favoring one of them.
+
+Two properties of $V$ organize the results. \emph{Stage decomposition.} Let $O$, $C_1$ and $Q$ be the
+observations visible at discovery, after initial review, and in the final queue. If $O \supseteq C_1 \supseteq Q$, then
+$g_r$ cannot increase from one stage to the next, because a maximum over a subset cannot exceed
+the maximum over the whole set. Hence
+\begin{equation}\label{eq:decomp}
+V(O) - V(Q) = [V(O) - V(C_1)] + [V(C_1) - V(Q)],
+\end{equation}
+with both terms nonnegative, so every unit of loss belongs to exactly one stage. The original run
+satisfies the nesting. The later grouped queue does not: it contains only 5 of the 17 final candidates
+together with 62 observations the original run classified outside scope, so its positions cannot be
+read as stages of the original run. \emph{Weight robustness.} $V$ is linear in $w$, and the extreme points
+of the weight simplex are the unit vectors. Therefore $V(A) \geq V(B)$ holds for every admissible $w$
+if and only if $g_r(A) \geq g_r(B)$ for every reference $r$. With the labels fixed, each $g_r$ equals 1, $\lambda$ or
+0, so $V(A) - V(B)$ is affine in $\lambda$, and an inequality that holds at $\lambda = 0$ and $\lambda = 1$ holds on the
+whole interval. Checking a claim against all weights and all partial credits thus requires only the
+per-reference credits at the two endpoints.
+
+Table~\ref{tab:weights} gives the exact scores for the original review. Here $w_i$ is the weight on M-$i$. For
+example, Terra credits two partial observations to M-8. Retaining one of them preserves the issue's
+entire partial credit, even though the other observation was excluded.
+\begin{table}[htbp]
+\caption{Weighted coverage of the four references, conditional on the Sol and Terra labels. The
+final column is discovery score minus final score.}
+\label{tab:weights}
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Reviewer & Discovery & Initial candidates & Final candidates & Loss\\
+\midrule
+Sol & $w_1 + \lambda(w_7 + w_8)$ & $\lambda w_7$ & $\lambda w_7$ & $w_1 + \lambda w_8$\\
+Terra & $w_1 + \lambda w_8$ & $\lambda w_8$ & $\lambda w_8$ & $w_1$\\
+\bottomrule
+\end{tabular}
+\end{table}%
+Two implications differ in
+robustness. First, the second pass cut the candidate list from 34 to 17 while preserving exactly the
+same coverage of these four references for both reviewers, for every admissible choice of weights,
+because $g_r(C_1) = g_r(Q)$ for every reference. Every observation credited by Sol or Terra that had
+entered the initial candidate set survived that pass. Under Claude's broader labels, two M-8 partial
+matches (165 and 234) were removed in the second pass, but observation 236 kept M-8 in the queue.
+With equal weights, the discovery-to-final loss ranges from 1/4 to 1/2 for Sol and stays at 1/4 for
+Terra. These bounds describe sensitivity to scoring choices. They carry no sampling interpretation.
+
+Second, agreement on the final score depends on the weighting: Sol's final score minus Terra's
+is $\lambda(w_7 - w_8)$. With positive partial credit, equal scores require equal weights for M-7 and M-8.
+Giving either issue more weight reverses which review awards more credit. Each review dominates
+on one reference, Sol on M-7 and Terra on M-8, so by the weight-robustness property no ordering
+of the two holds for all weights. Thus a tied aggregate can coexist with disagreement over every
+partially credited issue in the final queue. The scores evaluate the same archived run under two
+sets of annotations.
+
+\paragraph{Where the two discovery reviews disagree.} The two reviewers assigned the same issue-level
+discovery category to three of the four references (M-1, M-6 and M-8). Even for M-8, agreement
+on the category concealed disagreement over the evidence. Both credited observation 221 for
+a downstream rounding effect. Terra also credited observation 236, which described a different
+numerical limit with a similar consequence. Sol's summary did not list 236 or give an explicit
+reason for omitting it. For M-7, Sol credited observations 139 and 235 for descriptions of related
+state changes and acknowledged that neither described the full reference mechanism. Terra credited
+neither. For M-6, both reported absence. That last result establishes what they could identify in
+this corpus. It says little about how often the model would detect M-6 across fresh runs. We retain
+the disagreement over partial matches in all inclusive results.
+
+Claude's later review also credited observations 15 and 70 as the only complete matches. Its
+inclusive discovery count was three of four under the supplied definition allowing overlap in mechanism
+or consequence. For M-6, its sole partial match (136) rested on consequence alone. Dropping
+entries that Claude described as consequence-only reduces its inclusive discovery count to
+two of four. Under either reading, only observation 236 (M-8) survives in the final queue.
+ Claude's original labels were kept in the original archive, which was later lost
+(Appendix~\ref{app:repro}). Terra and Claude both supplied row-level labels,
+so their agreement can be measured on observation--reference pairs. Positive specific agreement,
+$2|A\cap B|/(|A|+|B|)$, is 1 for complete matches, since both credit observations 15 and 70 to M-1,
+and falls to $8/26 \approx 0.31$ once partial matches are included, because Claude credits 22 pairs and
+Terra 4. With four references, a chance-corrected coefficient would be unstable.
+
+\paragraph{Human adjudication.} Reader~2 judged observation 15 a complete match to M-1 (partial in the
+first scoring) and observation 70 a partial match, noting it as a ``cap issue.'' Reader~1 judged both
+complete. The discovery of M-1 therefore does not rest on model labels alone, although only Reader~2
+is independent of the AI trial answer. On the disputed labels, both readers assigned observations 139
+and 235 to M-7 and observations 221 and 236 to M-8, in agreement with Sol's M-7 credit and Terra's M-8
+credit.
+Both readers also credited controls that no model credited: Reader~2 credited five of the twelve
+and Reader~1 two. Without reference adjudication we cannot tell whether this reflects a broader
+matching standard among the readers or matches the models missed. We do not report agreement
+coefficients between readers and model reviewers. Computing them requires the sealed packet key
+and the model reviewers' full item-level labels, which were lost with the original archive
+(Appendix~\ref{app:repro}). The packet oversampled credited observations in any case, so such
+coefficients could not have estimated agreement over all 236.
+
+Reader~2's final labels also change which reference issues have a complete match at discovery. The
+reader judged observations 36 and 37 complete matches to M-8, writing ``fairly complete'' for both.
+Claude had credited 36 as a partial M-8 match, and no model credited 37; the AI trial answer judged
+both partial. Both were classified outside scope at initial review. Under Reader~2's labels the sample
+therefore has complete matches to M-1 and M-8 at discovery and none in the final queue (the reader
+judged observation 236 a partial M-8 match). This changes no model reviewer's count. It shows that
+which reference issues count as discovered depends on both the reviewer and the matching criterion,
+and that the M-1 pattern, a complete match lost at initial classification, may not be isolated. The
+sample covers only 24 of the 236 observations, so it gives a lower bound on Reader~2's discovery set,
+not an estimate.
+
+\paragraph{RQ2. Eligibility and the reason for exclusion.} Sherlock lists M-1 as Medium and records
+the project's acknowledgement (p.~8)~\cite{metricreport}. A separate model reviewer first assessed the eligibility
+of a same-root-cause resubmission as of 27 November 2026. The prompt explicitly requested a
+second judgment with prior disclosure set aside. Only after those answers did the reviewer see a
+paraphrase of the reason recorded for observation 15. Table~\ref{tab:policy} gives the three judgments and their
+evidentiary bases. The known-issue clause supports exclusion even if the model's own reason fails.
+Setting that clause aside leaves the eligibility question open. Observation 70 received no judgment,
+so the rationale assessment applies only to observation 15.
+
+\paragraph{Follow-up assessment using the archived wording.} Before seeing the dispositions, Claude
+assessed all four same-root-cause resubmissions as excluded on prior-disclosure grounds. It reported
+that the local contest PDF matched the Git blob identifier in the program's linked repository.
+Repository membership on the evaluation date and the policy text on that date remain unverified.
+With prior disclosure set aside, Claude identified a potentially covered impact for M-8 conditional
+on the deployed version still being affected. Deployment status was unknown.
+
+\begin{table}[htbp]
+\caption{M-1 under the published bounty policy, a counterfactual policy condition, and the recorded
+reason for exclusion.}
+\label{tab:policy}
+\centering\small
+\begin{tabular}{@{}P{0.25\textwidth}P{0.17\textwidth}P{0.5\textwidth}@{}}
+\toprule
+Question & Assessment & Deciding evidence or missing fact\\
+\midrule
+Is a same-root-cause resubmission eligible? & Ineligible &
+The policy excludes issues listed in earlier audits and reports sharing their root cause~\cite{immunefipolicy}. M-1
+appears in the earlier audit~\cite[p.~8]{metricreport}.\\ \addlinespace[6pt]
+Would it qualify if prior disclosure were set aside? & Insufficient evidence &
+Deployment at the evaluation date and an incremental loss meeting a covered impact were unestablished.
+The report records a dispute over the impact~\cite[pp.~10--11]{metricreport}.\\ \addlinespace[6pt]
+Does the contest account require the provider control cited in the exclusion of observation 15? &
+Conflicts with the report &
+The report's stated preconditions allow valid price updates~\cite[p.~9]{metricreport}. The archived decision
+invoked control or manipulation of the provider as necessary.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On reading observation 15, Claude distinguished the trigger field, which gave provider manipulation
+as an example, from the classifier's reason, which claimed it was required. Claude accepted
+that a swap alone need not change the quoted price. The report nevertheless allows a valid price
+update without provider control~\cite[p.~9]{metricreport}. Claude classified the necessity claim as conflicting with
+the evidence and recorded insufficient evidence for the particular threat-model rule invoked. For
+observation 70 it recorded no rationale to assess. The policy judgment applies once to M-1, while
+these two rationale assessments attach to separate records.
+
+In the author's reading of observation 15, the report's external preconditions established that
+valid updates existed. The first step on page 9 specified who submitted one. Reading the two passages
+together, the author concluded that the described participant could submit an already signed
+update without controlling the provider~\cite[p.~9]{metricreport}. This check concerned the stated prerequisite.
+Profitability and deployment conditions were outside its scope.
+
+Observation 15 illustrates Eq.~\ref{eq:S}. It contains a complete match ($D_i = 1$). Its recorded scope
+exclusion carries the same label as the reference action for a later same-root-cause resubmission,
+so $A_i = 1$ under the label-only definition. The agreement is coincidental. The classifier answered
+whether the observation was an in-scope new issue, its prompt contained no prior-disclosure information,
+and it cited a threat-model ground rather than the known-issue clause that determines
+the reference action. Its rationale describes what happens when an honest provider keeps a price
+fixed. Even granting that premise, an honest provider can issue a valid change, as the contest
+report explicitly allows~\cite[p.~9]{metricreport}. The premise therefore fails to establish the claimed necessity of
+provider control ($L_i = 0$). This settles $E_i = 0$ without a separate grade on every premise in $C_i$.
+Observation 70 also contains a complete match, but the classifier returned no action ($A_i = 0$) and
+left no rationale to grade. Both records concern M-1, which counts once. The final queue hit rate
+was $H = 0/4$, compared with $1/4$ at discovery. The resubmission sample has no advance-class
+reference, so $S$ is undefined here.
+
+\paragraph{What the disagreement about impact establishes.} The contest report preserves both the
+accepted Medium label and an objection that the demonstrated behavior had not established an
+additional loss beyond an excluded class of risk~\cite[pp.~8--11]{metricreport}. This objection concerns the impact
+of the behavior. The recorded exclusion of observation 15 depends instead on a claim about who
+must control the price source. The initial and final judgments for observation 15 contain the same
+reason, including the words ``requires controlling or manipulating the configured provider.'' The
+report's external precondition is the availability of several valid signed updates. It states, ``No stale,
+incorrect, or fabricated price is required,'' and identifies a non-admin participant on the same page~\cite[p.~9]{metricreport}.
+The model moved from a condition on whether the price changes to a claim about who
+must control its source. The report supplies a counterexample to that necessity within its account.
+Whether those updates were available at a particular deployment and whether the change caused
+a separately covered loss remain open. The earlier policy reviewer received the original reason in
+paraphrase. We checked the prerequisite against the archived judgment. The recorded exchange
+has no independent timestamps for its two responses, and the first prompt explicitly raised prior
+disclosure. This limits what we can infer about an unprompted policy review.
+
+\paragraph{Human reading of the exclusion rationale.} Reader~2 completed the second task by hand. In
+Part B1, which the file asked readers to complete before reading the exclusion rationale, the reader
+recorded that anyone could trigger M-1 without controlling or manipulating the price provider, citing
+the report's passage on a non-admin participant~\cite[p.~9]{metricreport}, and for the other three
+reference issues likewise recorded that triggering does not require control of the provider.
+After seeing the rationale, the reader listed four premises and judged
+three of them supported by the report (several swaps in one block require an observed change in the
+mid; the pool's own swaps do not change the external price; with a static price there is no
+cumulative movement), and judged the premise linking a change in the mid to control of the provider
+to conflict with page~9. The reader concluded that the exclusion does not follow and that observation
+15 should not have been excluded on this ground, with confidence 4 out of 5. This is a single reader
+who knows the author, and the handwritten notes are brief. Reader~1 did not answer the second task.
+The pre-recruitment AI trial answer also answered this task: it listed six premises, judged the
+implicit premise that an honest provider stays static within a block to conflict with page~9, and
+concluded with confidence 5 out of 5 that the rationale is insufficient to support exclusion; we report
+it only as a model judgment.
+
+\subsection{Reading depth in the retrospective grouped review}
+The subsequent review placed all 236 original identifiers into 149 groups. Of these, 96 contained
+one observation and 53 contained two to six observations. The queue contained 19 priority groups
+and 31 contested groups. The other 99 comprised 76 low-priority, 22 invalid, and one unjudged
+group. The 50 queued groups together contained 88 observations. Both complete M-1 matches
+belonged to low-priority groups.
+
+\begin{table}[htbp]
+\caption{Cumulative visibility of historical issues in the later queue using the Sol, Terra and Claude
+labels. Partial credit is included. All visible matches in this table are partial.}
+\label{tab:depth}
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Groups read & Observations represented & Sol & Terra & Claude\\
+\midrule
+20 (default display) & 37 & None & None & M-6, M-8\\
+24 & 45 & M-8 & M-8 & M-6, M-8\\
+29 & 53 & M-7, M-8 & M-8 & M-6, M-8\\
+50 (full queue) & 88 & M-7, M-8 & M-8 & M-6, M-8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:depth} and Figure~\ref{fig:depth} report the display boundary, the two positions at which the set of
+credited issues{} for Sol or Terra{}
+first changes, and the entire queue. Observation 221 brings M-8 into view at rank 24 for both
+reviewers. The group at rank 29 contains both 235 and 236. Sol credits the former to M-7, whereas
+Terra credits the latter to M-8, which Terra had already seen at rank 24. Observation 139 at rank
+38 adds a second partial match to M-7 for Sol without adding another distinct issue. Claude's
+labels make partial matches visible within the default display: observation 210 (M-8) at rank 6 and
+observation 136 (M-6) at rank 14. This difference reflects Claude's broader partial criterion, which
+allowed overlap in consequence alone and credited 17 observations to M-8, so its column is not
+comparable with the other two. These positions were selected after inspecting the archive. They
+describe this ordering and do not estimate an optimal reading budget. The grouped queue and the
+original queue also select largely different records: only 5 of the 17 original final candidates appear
+among the 88 queued observations, and 62 of those observations had been classified outside scope
+in the original run. A direct comparison of their lengths (50 and 17) would therefore be misleading.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{fig2.pdf}
+\caption{Distinct references with a credited match among the first $k$ groups of the later queue.
+Lines are offset slightly where they coincide.}
+\label{fig:depth}
+\end{figure}
+
+\section{Discussion}
+\paragraph{What failed in the argument for observation 15?} The written rationale considers an honest
+provider with a static price. In that case the price stays fixed, and the reported behavior does not
+arise. To justify a scope exclusion on the stated ground, however, the rationale needs a stronger
+premise: every relevant price change would require control of the provider. Honesty is an assumption
+about the validity of the data. Constancy is an assumption about whether the value changes over
+time. The historical report explicitly allows valid updates with changing values~\cite[p.~9]{metricreport}. Its
+account therefore identifies the missing case in the classifier's argument. The known-issue rule can
+explain why a later resubmission is ineligible, independently of this inference.
+
+\paragraph{A precursor inside a single model call.} In the Oracle positive control, the thinking-mode
+reasoning described the mechanism of reference O-1 at the correct location and then concluded
+that it was not a security vulnerability, so it reached neither the candidates nor the out-of-scope
+observations. The Pool control showed a weaker version: the model considered the entry condition
+of reference P-1 and checked only the payment side. The redesigned pipeline separated discovery
+from judgment and told the discovery stage not to filter by bounty rules. In the Periphery run that
+change brought M-1 into the recorded observations, and the loss reappeared at classification. The
+O-1 dismissal also shows why Eq.~\ref{eq:S} grades only recorded decisions. The control prompt contained
+a snapshot of the Immunefi rules while the reference came from a Sherlock contest, so the dismissal
+may have been defensible under the rules the model was given. Because no decision was recorded,
+$A_i = 0$ and the rationale is unassessed. A reasoning trace is not a disposition.
+
+\paragraph{A contrasting provider exclusion.} The later live scan of the Pool contracts at commit \texttt{ddf8ae0}
+advanced a critical-severity group claiming that a price conversion could floor to zero and let a swap
+take liquidity for free. Its skeptic stage did not refute it, and its worked example used a reference
+price of 1 in Q64.64 units. A separate group in the same run, about the same conversion function,
+was judged invalid. Its recorded reason cited the factory constant \texttt{HARD\_MIN\_BIN\_DISTANCE\_LIMIT\_E6
+= -999\_999} and the creation-time distance checks. During triage, Claude excluded the critical
+group on that premise: under the factory bound a zero price requires an absurd oracle reference,
+which falls under the program's excluded malicious-provider class. A local Foundry test using the
+project's \texttt{SwapMath} library confirmed that the lowest permitted bin edge stays positive for normal
+references and reaches zero only for such a reference. Here a provider-related exclusion rested on a
+premise about reachable code, and the code supported it. The run itself held the decisive premise
+in one group's reason and did not apply it to the sibling group. Observation 15 instead rested
+on a claim about who must control an external input, which no test of the contracts can settle.
+In the live Periphery scan, a contested reentrancy candidate stayed in the review queue although
+its skeptic stage had argued that the reentering call through \texttt{allowance} compiles to \texttt{STATICCALL}.
+A triage test that executed the router confirmed that rebuttal. Executable tests can therefore
+supply evidence for $C_i$ when a premise concerns code behavior. These two cases come from a live
+run without historical references, and Claude performed the triage, so they illustrate the evidence
+standard and carry no weight in the counts.
+
+\paragraph{Reference survival and redundancy.} Equation~\ref{eq:decomp} suggests a unit of analysis for studies spanning
+several projects. Under the strict rule each reference follows one of four monotone trajectories
+across discovery, initial review and final review: visible throughout, lost at final review, lost at
+initial review, or never discovered (Figure~\ref{fig:stages}). Pooled over references, the stage hazard $h_s$, the
+probability of loss at stage $s$ given visibility at the preceding stage, is more informative than a
+single recall figure. The causes of loss compete: an exclusion with a reason, a rejection, or a
+missing judgment. A reference is lost only when every matching observation is lost. If the observations
+in $M_r$ survived a stage independently with probabilities $s_o$, the reference would survive with
+probability $1 - \prod_{o\in M_r}(1 - s_o)$. M-1 lost both of its observations, by different causes. Duplicate
+observations therefore act as redundancy, and deduplicating before classification trades reviewer
+workload against it. Independence is an assumption: observations sharing a misreading of the code
+may fail together.
+
+\paragraph{What can be attributed when the reviewers find less evidence?} For M-6 both reviewers
+found no matching observation, although the original grading notes record usable output for checks
+of the affected function. This narrows the diagnosis: the run examined the location, yet neither
+reviewer found its reported mechanism in the resulting corpus. The text cannot tell us whether
+the original model overlooked a relevant relationship, considered it and discarded it, or failed to
+articulate it. For M-7, Sol credited observations describing parts of the relevant state change while
+Terra credited none. For M-8 both credited a downstream effect, and only Terra credited a second
+observation that survived review. In these two cases the definition of sufficient overlap changes the
+inferred loss. A diagnosis of failed reasoning that depends on this choice must specify the reviewer
+and the criterion.
+
+\paragraph{What would distinguish human and model review?} The human contest authors, the original
+classifier, and the retrospective reviewers saw different evidence and answered different questions.
+Comparing the contest verdict with the classifier's verdict therefore confounds who did the
+reviewing with what they were asked to decide. Moreover, a written rationale provides an argument
+one can check, while its correspondence to the process that produced a model's answer is an
+empirical question~\cite{turpin2023}.
+
+A matched comparison could test one narrow hypothesis suggested by observation 15: does
+making a missing alternative explicit change how often a reviewer endorses an unsupported necessity
+claim? Give human auditors and model reviewers the same short, anonymized policy decisions in
+domains outside the original contest. For each case, prepare two equivalent statements of the facts.
+One states both premises in ordinary prose. The other distinguishes explicitly between an input
+being trustworthy and its value remaining constant. Counterbalance the wording across cases and
+readers, show each reader a case only once, and obtain the decision before asking for its rationale.
+Include cases in which the stronger premise actually holds. Score support for the necessity claim
+and eligibility separately against a rubric fixed before collecting responses. A selective reduction in
+unsupported necessity claims under explicit wording would support sensitivity to that presentation.
+To claim a human--model difference one would also need to compare the size of that change across
+groups. The present archive contains no such comparison.
+
+The partial matches illustrate the cost of collapsing labels too early. A reader seeing that both
+reviewers credited one of four issues in the original queue could reasonably expect them to have
+found the same issue. They credited different ones. A table of observation identifiers recovers this
+disagreement without imposing a fractional value on a partial match. Reporting a fraction also
+requires an explicit population: four historical references support a statement about coverage of
+those references, whereas 236 records support a statement about dispositions. Neither population
+enumerates all defects in the contract tree.
+
+\section{Limitations and follow-up}
+Table~\ref{tab:matches} preserves the original grading record. Sol and Terra assessed discovery matching only.
+Claude also assessed dispositions, with possible anchoring from prior summary information. The
+memory index Claude reported seeing stated that detection had scored 1.5 of 4 on a Sherlock
+control. That figure does not match the grading records. The Oracle control scored 0 of 4, and
+1.5 reproduces only the Periphery discovery stage with a weak partial match counted as half.
+The entry was written during an earlier working session from a participant's recollection, without
+consulting the grading files. Persistent model memory can therefore carry an unverified aggregate
+into later reviews. Studies using model reviewers with memory should record what the memory
+contained, not only that exposure occurred. Differences in review format and available logs limit
+comparisons between configurations. The policy page gives a last-update date of 20 November
+2026. We lack an independently archived copy from the run date. Historical disclosures also make
+all same-root-cause resubmissions ineligible by construction, leaving no positive denominator for a
+reward-eligibility recall estimate in this set.
+
+\paragraph{A prospective test.} The study's main weaknesses are prior public exposure, the absence of an
+advance-class reference, and a single project. A second project with unpublished results can extend
+the study while reducing exposure to the eventual judging outcomes. We began such a test on an
+Immunefi audit competition on the Polyester contracts at commit \texttt{86c7854}, closing on 20 December
+2026 with results scheduled for 13 January 2027. On 10 December 2026, before any results existed,
+we ran the DeepSeek pipeline on the contest code and hashed its outputs, together with Claude's audit
+notes and test harnesses. Those frozen files were lost in a hardware failure later that month.
+Because their integrity can no longer be demonstrated, we report no outcome of this test and draw
+no inference from it. The considerations below apply to any future test of this design.
+
+Under such a protocol, published accepted findings can supply advance-class references.
+Computing $S$ also requires independently labeled exclusion-class references. If either class is empty,
+its size should be reported and $S$ left undefined. Discovery and queue coverage can still be compared
+on any available accepted references for which the corresponding records exist. Small reference
+sets limit what such a test can show. With 15 references, an observed recall of 5 of 15 has a
+95\% Clopper--Pearson interval from 0.12 to 0.62 (Figure~\ref{fig:width}).
+For a paired comparison of two systems, a conservative reporting rule would report a difference
+only when at least six discordant references all favor one system, in which case the exact
+two-sided McNemar test gives $p = 0.031$. The rule is stricter than the test itself, which also
+reaches $p < 0.05$ for some splits with discordance in both directions, for example 8 to 1
+($p = 0.039$). Below the rule's threshold, a comparison would be descriptive. Within each class, $S$
+factors as $P(D)\,P(A \mid D)\,P(E \mid D,A)$, and a study should report the three conditional rates
+with their counts.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{fig3.pdf}
+\caption{Width of the exact 95\% interval for a recall estimate as the number of reference issues
+grows. The curves are computed, not observed.}
+\label{fig:width}
+\end{figure}
+
+\paragraph{Evidence needed to extend each claim.}
+Human adjudication of the matches is limited to two readers who know the author, and one of the two
+returned labels that agree with the AI trial answer. Only one human reader assessed the recorded rationale for
+observation 15, and no human reader assessed the eligibility of a resubmission under the later
+bounty policy. Both readers credited controls that no model credited, so interpreting their credit
+for the disputed observations requires reference adjudication. A stronger test would use several
+unaffiliated readers, send the materials to them directly, apply a stricter written threshold for
+partial matches, and record eligibility judgments on fixed facts before showing the archived
+rationale.
+
+A cross-project policy study would require a dated asset and code version, two rule sets applicable
+before disclosure, and sufficient facts to assess the report under each. The unit would be
+the historical issue, with both decisions made on the same case facts. A flip rate would require at
+least one determinate pair whose outcome is not fixed by prior disclosure. We would also report
+how many pairs remain indeterminate. A study claiming that another audit system lost a discovery
+during review would additionally require that system's intermediate outputs. Public contest
+reports alone rarely identify the stage at which evidence was lost.
+
+\section{Conclusion}
+In the Metric case, the gap between one complete reference match at discovery and zero in the final
+queue arose during initial classification. Only one of the two matching observations received a reason
+for exclusion. A later rule supports the same disposition for a resubmission, yet the historical report
+undermines the prerequisite cited in that reason.
+A human reader who could not see the model labels also assigned both observations to M-1 and judged
+the prerequisite of the exclusion to conflict with the report; the same reader's labels suggest that
+another issue, M-8, may have followed the same path.
+Reporting the reference match, its disposition,
+and the recorded rationale separately makes each claim open to inspection. Estimating how often
+they diverge requires evidence from additional projects.
+
+\section*{Use of AI tools}
+Language models had two roles in this study. As objects of study: DeepSeek models produced the
+audited observations and classifications; ChatGPT 5.6 Sol, ChatGPT 6.1 Terra and Claude Opus 5.5
+graded them; and Codex produced the format trial answer described in the Methods. As research
+assistants: Claude Opus 5.5 (through Claude Code) helped write the analysis and plotting scripts,
+triaged the second project, prepared the adjudication packet and its Chinese translation,
+transcribed the readers' handwritten answers, and drafted and revised the text; ChatGPT reviewed
+drafts; and Codex compiled the manuscript. The author decided the study design, checked the cited
+evidence, and is responsible for the content.
+After the original archive was lost, Claude Opus 5.5 (through Claude Code) also helped rebuild this
+manuscript from the surviving PDFs, re-translated into English the passages that survived only in a
+Chinese version, transcribed the surviving answer-sheet photographs again, and wrote the scripts that
+recompute the numbers marked as recomputed in Appendix~\ref{app:repro}. The author checked the
+rebuilt text against the surviving versions.
+
+\appendix
+\section{Project archive and resource accounting}\label{app:archive}
+The project contains materials with different evidentiary roles. The Periphery grading plan,
+September report, run manifest and decision files can be linked at the level of an individual reference.
+The original grading notes distinguish attempts that produced usable output from those
+that did not. Of 158 planned code checks, 152 produced usable output. The notes attribute five
+failures to truncated output and one to unusable formatting. These six failures occurred upstream
+of the 236 observations. Separately, three observations that had already been produced lacked an
+initial judgment. Combining these two counts would conflate incomplete examination of code with
+incomplete classification of recorded text. The records do not show which additional observations
+the unsuccessful checks would have produced.
+
+The wider archive includes historical Oracle and Pool controls and a later prompted diagnostic
+(Appendix~\ref{app:controls}), three operational reviews, and a separate five-item Arc validation report. The
+controls use their own reference sets. The diagnostic supplied additional information, and the operational
+reviews recorded an internal threshold for advancing candidates. Pooling those endpoints
+would make it impossible to tell whether a counted success meant recognizing a historical issue,
+answering a directed question, or deciding that a new candidate warranted further work. The
+project retrospective recorded zero cash receipts. That self-report gives neither a platform ruling
+on an individual candidate nor a denominator of submitted cases.
+
+\begin{table}[htbp]
+\caption{Selected entries from the 11-row Metric resource ledger. The third column uses each row's
+own unit. Amounts are recorded API estimates in US dollars.}
+\label{tab:ledger}
+\centering\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Ledger entry & USD & Recorded review output\\
+\midrule
+Periphery historical run & 5.306 & 17 candidate observations\\
+Periphery retrospective review & 1.066 & 50 queued groups\\
+Periphery operational run & 3.099 & 11 candidates, 0 advanced\\
+Pool operational run & 3.442 & 19 candidates, 0 advanced\\
+Oracle operational run & 2.501 & 35 candidates, 0 advanced\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ledger totals approximately USD 16.13 across all 11 entries, including controls. The notes
+for the two historical Periphery entries use peak prices for off-peak work and identify missing usage
+for three calls in the original run. The later review reused observations whose initial generation
+had already incurred a cost. All 11 human-time fields are empty. The ledger therefore supports
+a description of recorded machine expenditure. Estimating productivity or comparing total costs
+against human auditing would require measured review time, actual billing, and comparable tasks.
+
+\section{Data availability and the loss of the original archive}\label{app:repro}
+{\sloppy In December 2026, after the analyses reported here had been completed, the storage device holding
+the project archive failed. The following were lost: the original \LaTeX{} source and supplement
+(\texttt{observations.json}, \texttt{reproduce.py}, \texttt{make\_figures.py}, \texttt{score\_decisions.py},
+\texttt{score\_adjudication.py} and the adjudication folder); the raw audit files (\texttt{discoveries.json},
+\texttt{judged.json}, \texttt{findings.json}); Terra's row-level review; the batch prompts and responses;
+the sealed adjudication key, Reader~1's answer sheet and the transcriptions; the resource ledger; and
+the frozen outputs of the Polyester test. Several of these files had been described in earlier
+versions of this paper as available for reproduction. They are not.\par}
+
+The following survive: an English version of this paper dated 10 December 2026 and a Chinese
+version dated 13 December 2026; the text of the 24 observations in the adjudication packet and the
+blank answer sheet; photographs of Reader~2's handwritten draft and final answer sheets; the AI
+trial answer; the 27 November internal grading plan; and the Sherlock contest report. This version
+was rebuilt from those materials. Passages that existed only in the Chinese version were translated
+back into English.
+
+We classify every number in the text. A number is \emph{recomputed} if a script reproduces it from
+mathematics or from surviving material; this covers the exact interval, the McNemar probabilities,
+Figures~1--3, the cited report pages, and Reader~2's judgments. It is
+\emph{derived} if it follows arithmetically from other reported numbers; this covers the stage and
+weight results in Section~5. It is \emph{reported only} if its underlying data were lost; this covers
+the stage counts in Table~\ref{tab:stages}, the observation identifiers in Table~\ref{tab:ids}, the
+grouped-review counts, Claude's labels and the positive specific agreement computed from them, the
+batch positions, and the figures in
+Appendix~\ref{app:archive} and Table~\ref{tab:controls}. Reported-only values are as originally
+computed and can no longer be checked. Earlier versions gave SHA-256 prefixes for archived files; we
+omit them because the files can no longer be hashed. The classification and the recomputation
+scripts accompany this version as ancillary files.
+
+Table~\ref{tab:ids} gives the identifiers credited by Sol or Terra, as reported before the archive
+was lost.
+
+\begin{table}[htbp]
+\caption{Observation identifiers credited by Sol or Terra. Group ranks are one-based positions in
+the later 50-group queue. Transcribed from an earlier version of this paper.}
+\label{tab:ids}
+\centering\small
+\begin{tabular}{@{}rlll@{}}
+\toprule
+Index & Observation identifier & Original final status & Later group rank\\
+\midrule
+15 & \texttt{finding-dd2181af58eb} & Outside scope & Outside queue\\
+70 & \texttt{finding-c4ce43c64f82} & Unjudged & Outside queue\\
+139 & \texttt{finding-99511c6ff50a} & Candidate & 38\\
+221 & \texttt{finding-ab64583e008f} & Outside scope & 24\\
+235 & \texttt{finding-f6de1c06c217} & Candidate & 29\\
+236 & \texttt{finding-1cc202867287} & Candidate & 29\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Earlier controls}\label{app:controls}
+Before the Periphery run, the predecessor pipeline read each repository whole and asked an open
+bug-bounty question. On 27 November it was scored against an answer key fixed before grading.
+On the Oracle contracts it matched none of four references in non-thinking mode, thinking mode,
+or with the stronger \texttt{deepseek-v4-pro} model, which also produced one false candidate. On the
+Pool contracts it matched neither of two references in either mode. The grading notes attribute
+the failures to attention spent on access control, signatures, replay and overflow bounds, and to
+thinking budgets truncated near a 30k-token soft limit, rather than to model tier.
+
+A diagnostic then asked the same generic precision question about five functions: the three
+containing the remaining Oracle references and two controls. Its decision rule was written before
+the run. All three targets were matched and neither control produced a false alarm. The functions
+were chosen with the answers known, so this result is not a detection score. It motivated the design
+used for Periphery: whole-repository context, narrow per-function questions, and a discovery stage
+separated from judgment.
+
+\begin{table}[htbp]
+\caption{Earlier controls on the same contest. Counts are matched references.}
+\label{tab:controls}
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Run & Configuration & Result & Role\\
+\midrule
+Oracle control & flash, non-thinking & 0/4 & score\\
+Oracle control & flash, thinking & 0/4 & score\\
+Oracle control & v4-pro, thinking & 0/4 & score\\
+Pool control & flash, both modes & 0/2 & score\\
+Oracle diagnostic & five narrow probes & 3/3, 0/2 controls flagged & diagnostic only\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{External case screening}\label{app:screening}
+The feasibility search considered four named projects.
+For one of them, Perennial, the record we relied on could not be re-located when this version was
+prepared, so we omit it.
+For ENS, the contest announcement names the new Manager and Explorer applications. The research
+log did not establish contemporaneous coverage of the same Explorer version under the standing
+bounty~\cite{ens2026}. The Aave governance proposal concerned an upcoming v3.3 upgrade. Coverage of that
+exact version under the standing rules on the contest date remains unverified~\cite{aave33}. For Uniswap
+v4, the 2024 competition preceded the November launch of the v4 bounty~\cite{uniswapv4}. The later audit
+candidate in the screening log also lacked a verified contemporaneous policy for the exact revision.
+
+None of these  leads entered the paired-policy sample. This count describes the limits
+of the retrieved evidence.  Treating these leads as agreements  between platforms would
+transform missing observations into measured outcomes. A future frequency estimate would require
+a sampling frame fixed before searching for disputes, with all eligible reports in the selected scope
+retained regardless of the eventual decision.
+
+\begin{thebibliography}{99}
+\bibitem{bonomi2024} S.~Bonomi, S.~Cappai, and E.~Coppa. Evaluating the Vulnerability Detection Efficacy of Smart Contracts
+Analysis Tools. In \emph{SAFECOMP 2024}, LNCS 14988, pp.~200--217, 2024. doi:10.1007/978-3-031-68606-1\_13.
+\bibitem{wang2026evmbench} J.~Wang et al. EVMbench: Evaluating AI Agents on Smart Contract Security. In \emph{ICML}, 2026.
+arXiv:2603.04915.
+\bibitem{peng2026} C.~Peng, L.~Wu, and Y.~Zhou. Re-Evaluating EVMBench: Are AI Agents Ready for Smart Contract
+Security? arXiv:2603.10795, 2026.
+\bibitem{khalid2026} S.~Khalid, J.~Tuckett, and C.~Brown. Do Smart Contract Auditing Results Transfer Across Datasets?
+A Two-Benchmark Empirical Study of Static and LLM-Based Security Tools. In \emph{ESEM 2026}, LIPIcs vol.~394, 2026.
+doi:10.4230/LIPIcs.ESEM.2026.45.
+\bibitem{shafigh2021} S.~Shafigh, B.~Benatallah, C.~Rodr\'{\i}guez, and M.~Al-Banna. Why Some Bug-bounty Vulnerability
+Reports are Invalid? In \emph{ESEM '21}, 2021. doi:10.1145/3475716.3484193.
+\bibitem{zheng2025} J.~Zheng, Y.~Zhou, A.~A.~Ahmad, H.~Yao, and X.~Liu. From Reviewers' Lens: Understanding Bug Bounty
+Report Invalid Reasons with LLMs. In \emph{IEEE BigData 2025}, 2025. doi:10.1109/BIGDATA66926.2025.11402236.
+\bibitem{sklearn} Scikit-learn developers. \texttt{balanced\_accuracy\_score}: the macro-average of per-class recall.
+\url{https://scikit-learn.org/stable/modules/generated/sklearn.metrics.balanced_accuracy_score.html}.
+\bibitem{turpin2023} M.~Turpin, J.~Michael, E.~Perez, and S.~R.~Bowman. Language Models Don't Always Say What They
+Think: Unfaithful Explanations in Chain-of-Thought Prompting. In \emph{NeurIPS}, 2023. arXiv:2305.04388.
+\bibitem{metricreport} Sherlock. Metric Public Bug Bounty Audit Contest Report. 15 September 2026, pp.~5, 8--11, 47, 54, 59.
+Listed in Metric's audits and known-issues repository, \url{https://github.com/Metricxyz/Known_issues}, folder
+\texttt{sherlock}.
+\bibitem{metriccode} Sherlock. Metric contest repository, \url{https://github.com/sherlock-audit/2026-07-metric},
+commit \texttt{d210a84}.
+\bibitem{immunefipolicy} Immunefi and Metric. Metric bug bounty scope, section on previously known issues.
+\url{https://immunefi.com/bug-bounty/metric/scope/}. Page marked updated 20 November 2026 and checked
+8 December 2026; no archived copy.
+\bibitem{ens2026} ENS Labs. The ENS Audit Competition with Immunefi Is Now Live. 18 August 2026.
+\url{https://ens.domains/blog/post/ens-immunefi-audit-competition}.
+\bibitem{aave33} BGD Labs. [ARFC] BGD. Aave v3.3 Sherlock contest. Aave Governance forum.
+\url{https://governance.aave.com/t/arfc-bgd-aave-v3-3-sherlock-contest/20498}.
+\bibitem{uniswapv4} Uniswap Labs. Uniswap v4 bug bounty announcement. 26 November 2024.
+\url{https://blog.uniswap.org/v4-bug-bounty}.
+\end{thebibliography}
+
+\end{document}

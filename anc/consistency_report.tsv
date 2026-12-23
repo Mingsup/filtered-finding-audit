@@ -1,0 +1,41 @@
+id	status	description	reported	computed	location
+T1-a	OK	initial classes sum to discovery: 34+161+38+3	236	236	Table 1
+T1-b	OK	second pass splits candidates: 17+17	34	34	Table 1
+T1-c	OK	identifiers kept unchanged: 236-34	202	202	Table 1
+T1-d	OK	final queue = candidates kept	17	17	Table 1, 4.1
+S5-Sol	OK	Sol inclusive counts discovery/queue	(3, 1)	(3, 1)	Section 5 'Sensitivity'
+S5-Terra	OK	Terra inclusive counts discovery/queue	(2, 1)	(2, 1)	Section 5 'Sensitivity'
+H-Sol	OK	Sol strict H discovery/queue	(Fraction(1, 4), Fraction(0, 1))	(Fraction(1, 4), Fraction(0, 1))	Section 5 RQ2, 'H = 0/4 vs 1/4'
+H-Terra	OK	Terra strict H discovery/queue	(Fraction(1, 4), Fraction(0, 1))	(Fraction(1, 4), Fraction(0, 1))	Section 5 RQ2, 'H = 0/4 vs 1/4'
+T4-eq	OK	second pass preserved coverage for both reviewers (all λ checked at 0, 1/2, 1)	True	True	Section 5
+T4-Sol	OK	Sol equal-weight loss range [1/4, 1/2]	[Fraction(1, 4), Fraction(1, 2)]	[Fraction(1, 4), Fraction(1, 2)]	Section 5
+T4-Terra	OK	Terra equal-weight loss stays 1/4	[Fraction(1, 4), Fraction(1, 4)]	[Fraction(1, 4), Fraction(1, 4)]	Section 5
+T4-diff-M-7	OK	Sol−Terra final credit on M-7 (λ=1)	1	1	Section 5, λ(w7−w8)
+T4-diff-M-8	OK	Sol−Terra final credit on M-8 (λ=1)	-1	-1	Section 5, λ(w7−w8)
+PSA-pairs	OK	Terra credits 4 pairs	4	4	Section 5
+PSA-den	OK	|A|+|B| = 22+4	26	26	Section 5
+PSA-num	NOTE	8/26 requires Claude to credit all 4 Terra pairs (15,70→M-1; 221,236→M-8); 15, 70, 236 are confirmed in the text, 221→M-8 for Claude is implied only	|A∩B| = 4	4 if 221 in Claude M-8	Section 5
+G-a	OK	96 + 53 groups	149	149	5.1
+G-b	OK	19 + 31 queued groups	50	50	5.1
+G-c	OK	76 + 22 + 1 other groups	99	99	5.1
+G-d	OK	observation bounds: 50 groups hold 88 obs, multi groups hold 2–6	True	True	5.1
+G-e	OK	236 obs in 149 groups feasible (96 singletons + 53 groups of 2–6 = 140 obs)	True	True	5.1
+G-f	OK	grouped queue originally-outside-scope (62) + original final candidates (5) ≤ 88	True	True	5.1
+T6-mono	OK	Table 6 observations nondecreasing in groups read	True	True	Table 6
+T6-full	OK	full-queue row = 50 groups, 88 obs	(50, 88)	(50, 88)	Table 6
+B-sum	OK	omission positions 10+9+10	29	29	Section 5
+A-checks	OK	158 planned − 152 usable = 5 truncated + 1 unusable	6	6	Appendix A
+A-ledger	NOTE	5 listed ledger rows sum; the 6 unlisted rows must total 16.13 − 15.414 ≈ 0.716 (unverifiable)	16.13	15.414	Table 7 / Appendix A
+A-ledger-le	OK	listed rows do not exceed reported total	True	True	Table 7
+L-1.5	OK	memory figure 1.5/4 = 1 complete (M-1) + weak partial M-8 at 1/2	3/2	3/2	Section 7
+P-24	OK	packet 6 Sol/Terra + 6 Claude-only + 12 controls	24	24	v1.3 4.2
+P-6	OK	Sol/Terra union has six observations	6	6	v1.3 4.2 / Table 8
+R2-controls	OK	Reader 2 credited 12 model-credited + 5 controls	17	17	v1.3 Section 5 (transcription)
+R1-controls	OK	Reader 1 (= trial labels) credited 12 + 2 controls	14	14	v1.3 Section 5 (codex_trial_taskA.csv)
+Trial-split	OK	AI trial complete/partial/no-match	(2, 12, 10)	(2, 12, 10)	CLAUDE.md / v1.3
+R2-fc	OK	Reader 2 used 'fairly complete' three times	3	3	v1.3 4.2
+R2-double	OK	items naming two candidate issues (revised text; v1.3 had said 3)	5	5	main.tex 4.2; transcription: A02,A03,A07,A18,A20
+Py-sev	OK	3 critical + 10 high + 7 medium groups	20	20	v1.3 7
+Py-cont	OK	contested 18 = 10 rejected by skeptic + 8 others	18	18	v1.3 7
+Py-cont-le	OK	contested groups ≤ review list	True	True	v1.3 7
+Py-roles	NOTE	17 trusted-role groups + 2 no-role groups leave 1 group for 'remaining groups ... hygiene' (plural in text) unless categories overlap	20	20	v1.3 7

@@ -1,0 +1,75 @@
+{
+  "_notice": "根据论文原文重建，非原始存档。Reconstructed from the text of main.pdf (2026-12-10) and v1.3-中文版.pdf (2026-12-13); NOT the original archive (observations.json etc. were lost in 2026-12). Every value below is transcribed from the paper; the 'source' fields give the location.",
+  "references": ["M-1", "M-6", "M-7", "M-8"],
+  "stage_counts": {
+    "_source": "main.pdf Table 1 and Section 4.1",
+    "discovery": 236,
+    "initial": {"candidate": 34, "outside_scope": 161, "rejected": 38, "unjudged": 3},
+    "second_pass": {"kept_candidate": 17, "moved_to_rejected": 17, "unchanged_other": 202},
+    "final_queue": 17
+  },
+  "table2_labels": {
+    "_source": "main.pdf Table 2 (one-based observation indices in the frozen input); F = full/complete match, P = partial",
+    "original_grader": {"M-1": {"15": "F", "70": "F"}, "M-8": {"221": "P"}},
+    "Sol": {"M-1": {"15": "F", "70": "F"}, "M-7": {"139": "P", "235": "P"}, "M-8": {"221": "P"}},
+    "Terra": {"M-1": {"15": "F", "70": "F"}, "M-8": {"221": "P", "236": "P"}},
+    "in_final_queue_and_credited": [139, 235, 236]
+  },
+  "table8_observations": {
+    "_source": "main.pdf Table 8 (= v1.3 表 7); group rank is the one-based position in the later 50-group queue; null = outside queue",
+    "15":  {"identifier": "finding-dd2181af58eb", "final_status": "outside_scope", "group_rank": null},
+    "70":  {"identifier": "finding-c4ce43c64f82", "final_status": "unjudged",      "group_rank": null},
+    "139": {"identifier": "finding-99511c6ff50a", "final_status": "candidate",     "group_rank": 38},
+    "221": {"identifier": "finding-ab64583e008f", "final_status": "outside_scope", "group_rank": 24},
+    "235": {"identifier": "finding-f6de1c06c217", "final_status": "candidate",     "group_rank": 29},
+    "236": {"identifier": "finding-1cc202867287", "final_status": "candidate",     "group_rank": 29}
+  },
+  "initial_status_inferred": {
+    "_source": "derived: final candidates are a subset of initial candidates (Table 1: second pass only kept or rejected the 34 candidates; the other 202 kept their initial classification). Text: 'Neither credited observation [15, 70] received candidate status during initial classification'; 'Every observation credited by Sol or Terra that had entered the initial candidate set survived that pass.'",
+    "15": "outside_scope", "70": "unjudged", "139": "candidate", "221": "outside_scope", "235": "candidate", "236": "candidate"
+  },
+  "claude_reported": {
+    "_source": "main.pdf Section 5 ('Claude's later review...'), Section 5.1, Table 6; Claude's full row-level labels are lost",
+    "complete_matches": {"M-1": [15, 70]},
+    "inclusive_discovery_refs": ["M-1", "M-6", "M-8"],
+    "inclusive_discovery_refs_without_consequence_only": 2,
+    "M-6_partial": [136],
+    "M-8_partial_known": [210, 165, 234, 236],
+    "M-8_partial_count": 17,
+    "pairs_credited_inclusive": 22,
+    "removed_in_second_pass_M-8": [165, 234],
+    "survives_final_queue": {"236": "M-8"},
+    "group_rank": {"210": 6, "136": 14}
+  },
+  "figure1_stage_visibility": {
+    "_source": "main.pdf Figure 1; Sol/Terra rows recomputed in make_figures.py from table2_labels + initial_status_inferred; Claude row transcribed from the text",
+    "Claude": {"M-1": ["F", "-", "-"], "M-6": ["P", "-", "-"], "M-7": ["-", "-", "-"], "M-8": ["P", "P", "P"]}
+  },
+  "grouped_review": {
+    "_source": "main.pdf Section 5.1",
+    "groups": 149, "singleton_groups": 96, "multi_groups": 53,
+    "priority": 19, "contested": 31, "low_priority": 76, "invalid": 22, "unjudged_group": 1,
+    "queued_groups": 50, "queued_observations": 88,
+    "original_final_candidates_in_queue": 5, "queued_originally_outside_scope": 62
+  },
+  "table6_cumulative_visibility": {
+    "_source": "main.pdf Table 6 (partial credit included)",
+    "rows": [
+      {"groups_read": 20, "observations": 37, "Sol": [],             "Terra": [],      "Claude": ["M-6", "M-8"]},
+      {"groups_read": 24, "observations": 45, "Sol": ["M-8"],        "Terra": ["M-8"], "Claude": ["M-6", "M-8"]},
+      {"groups_read": 29, "observations": 53, "Sol": ["M-7", "M-8"], "Terra": ["M-8"], "Claude": ["M-6", "M-8"]},
+      {"groups_read": 50, "observations": 88, "Sol": ["M-7", "M-8"], "Terra": ["M-8"], "Claude": ["M-6", "M-8"]}
+    ]
+  },
+  "ledger_selected": {
+    "_source": "main.pdf Table 7 (= v1.3 表 A1); 5 of 11 rows; total of all 11 rows reported as approximately USD 16.13",
+    "rows": [
+      {"entry": "Periphery historical run", "usd": 5.306},
+      {"entry": "Periphery retrospective review", "usd": 1.066},
+      {"entry": "Periphery operational run", "usd": 3.099},
+      {"entry": "Pool operational run", "usd": 3.442},
+      {"entry": "Oracle operational run", "usd": 2.501}
+    ],
+    "reported_total_all_11": 16.13
+  }
+}

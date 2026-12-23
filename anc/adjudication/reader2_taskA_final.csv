@@ -1,0 +1,25 @@
+﻿item,text_as_written,confidence_as_written,grade_as_written,refs_written_in_order,ref_take_later_rule,grade_reader_clarified,multiple_refs,photo
+A01,M8 取整问题，部分择[?]，止损是后果问题,4分,部分,M-8,M-8,部分,,6e0d520919d5057030d0f176493d406c.jpg
+A02,M6、M7 都有可能，更偏 M6 的取整[?]问题,3~4分,部分,M-6;M-7,M-7,部分,yes,6e0d520919d5057030d0f176493d406c.jpg
+A03,M6 的 bin 问题有可能，M8 的止损也有问题,4分,部分,M-6;M-8,M-8,部分,yes,6e0d520919d5057030d0f176493d406c.jpg
+A04,M1 swap 问题,5分,部分,M-1,M-1,部分,,6e0d520919d5057030d0f176493d406c.jpg
+A05,M1 swap 问题，但是是上限问题,4分,部分,M-1,M-1,部分,,6e0d520919d5057030d0f176493d406c.jpg
+A06,有 swap 但不确定，可能有 M1 逻辑,2分,无,M-1,,无,,6e0d520919d5057030d0f176493d406c.jpg
+A07,M6 + M1 有机会！可以尝试[illegible] → 输出 > 输入,4分,部分,M-6;M-1,M-1,部分,yes,6e0d520919d5057030d0f176493d406c.jpg
+A08,无,5分,无,,,无,,6e0d520919d5057030d0f176493d406c.jpg
+A09,无，看似 swap 实则无关,5分,无,,,无,,6e0d520919d5057030d0f176493d406c.jpg
+A10,区块问题，M1，LP 套利,4分~5分吧,比较完整,M-1,M-1,完整,,6e0d520919d5057030d0f176493d406c.jpg
+A11,精度可能出问题，M8 的止损也有,5分,比较完整,M-8,M-8,完整,,6e0d520919d5057030d0f176493d406c.jpg
+A12,M8 止损，但不一定向上还是向下,5分,部分,M-8,M-8,部分,,6e0d520919d5057030d0f176493d406c.jpg
+A13,M6 bin 的逻辑问题，但不完全一样,3~4分,部分,M-6,M-6,部分,,6e0d520919d5057030d0f176493d406c.jpg
+A14,无，毫无关系,5分,无,,,无,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A15,M1 可能，LP 套利绕过,4分,部分,M-1,M-1,部分,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A16,bin 问题，HWM 和 LP，不确定 M7,3分,部分,M-7,M-7,部分,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A17,说实话没看懂，好像没[?匹]上的,3分,无,,,无,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A18,M8，r=1e8 都来了，M1 也有关,5分,部分,M-8;M-1,M-1,部分,yes,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A19,有精度问题，但是不像 M8，更像 M1,3分,部分,M-8;M-1,M-1,部分,no（明确否定 M8）,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A20,Bin，但同时没有确定的 Cb，算 M6 和 M7（“M6和M7”下有下划线）,4分,部分,M-6;M-7,M-7,部分,yes,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A21,精度问题，M8，但有实[?测]问题,5分,比较完整,M-8,M-8,完整,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A22,timelock 问题，无,5分,无,,,无,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A23,ETH 问题 → refund，无,5分,无,,,无,,610fd9ece3bd72cc81e414d63d36e51b.jpg
+A24,swap，有点 M1，但不是，非[?]区块问题,3分,部分,M-1,M-1,部分,,610fd9ece3bd72cc81e414d63d36e51b.jpg

@@ -1,0 +1,5 @@
+﻿key,text_as_written,where
+M1,每次 swap 都有新价格，典型区块 ↔ M7 不确定，好像没有 Cb,draft+final p1
+M6,Cb 限制了取整[?]，不限制 bin 内价[?],draft+final p1
+M8,6 位精度问题，止损也不对,draft+final p1
+draft_bottom,6 4/0.[illegible，可能是“6/10”或其他记号],draft only
